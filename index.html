@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AromaLux | Магазин духов</title>
+    <style>
+        /* БЛОК: БАЗОВЫЕ СТИЛИ */
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:system-ui, -apple-system, 'Segoe UI', sans-serif;background:#fefaf5;color:#1e1a17}
+        .container{max-width:1280px;margin:0 auto;padding:0 24px}
+        
+        /* БЛОК: КОМПОНЕНТЫ */
+        .btn{display:inline-block;padding:12px 28px;border-radius:40px;border:none;cursor:pointer;font-weight:600;transition:0.2s}
+        .btn-primary{background:#b87333;color:white}
+        .btn-primary:hover{background:#9b5e2a}
+        .product-card{background:white;border-radius:28px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,0.05);transition:0.2s}
+        .product-card:hover{transform:translateY(-4px)}
+        
+        /* БЛОК: ШАПКА */
+        header{background:#fffaf5;position:sticky;top:0;z-index:100}
+        .navbar{display:flex;justify-content:space-between;align-items:center;padding:20px 0;flex-wrap:wrap;gap:16px}
+        .logo{font-size:1.8rem;font-weight:700;background:linear-gradient(135deg,#b87333,#8b5a2b);-webkit-background-clip:text;background-clip:text;color:transparent}
+        .nav-links{display:flex;gap:24px;align-items:center}
+        
+        /* БЛОК: ГЛАВНЫЙ ЭКРАН */
+        .hero{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:60px 0 40px;gap:40px}
+        .hero h1{font-size:3rem;margin-bottom:20px}
+        @media(max-width:768px){.hero h1{font-size:2rem}}
+        
+        /* БЛОК: ТОВАРЫ */
+        .products-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:32px;margin:40px 0}
+        .product-img{background:#f8f0e8;display:flex;justify-content:center;align-items:center;height:220px;padding:20px}
+        .product-img img{max-width:85%;max-height:160px;object-fit:contain}
+        .product-info{padding:20px}
+        .price{font-size:1.4rem;font-weight:700;color:#b87333;margin:12px 0}
+        
+        /* БЛОК: МОДАЛКИ */
+        .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:1000;visibility:hidden;opacity:0;transition:0.2s}
+        .modal-overlay.open{visibility:visible;opacity:1}
+        .modal-content{background:white;width:90%;max-width:500px;border-radius:36px;padding:32px}
+        .cart-item{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee}
+        
+        /* БЛОК: УВЕДОМЛЕНИЯ */
+        .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#1e1a17;color:white;padding:12px 24px;border-radius:60px;z-index:1100;opacity:0;transition:0.2s}
+        .toast.show{opacity:1}
+    </style>
+</head>
+<body>
+
+<!-- БЛОК: ШАПКА -->
+<header>
+    <div class="container">
+        <div class="navbar">
+            <div class="logo">AROMALUX</div>
+            <div class="nav-links">
+                <a style="cursor:pointer">Ароматы</a>
+                <a style="cursor:pointer">Новинки</a>
+                <div id="userWidget" style="background:#f7efe8;padding:6px 14px;border-radius:40px">
+                    <button id="showAuthBtn" style="background:none;border:none">🔐 Войти</button>
+                </div>
+                <div id="cartIcon" style="position:relative;cursor:pointer">🛒 <span id="cartCount" style="position:absolute;top:-8px;right:-12px;background:#b87333;color:white;border-radius:30px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:12px">0</span></div>
+            </div>
+        </div>
+    </div>
+</header>
+
+<!-- БЛОК: ГЛАВНЫЙ ЭКРАН -->
+<section class="hero container">
+    <div>
+        <h1>Роскошь в каждом флаконе</h1>
+        <p style="font-size:1.1rem;margin-bottom:28px">Нишевая парфюмерия. Оставьте номер — мы позвоним для уточнения заказа.</p>
+        <button class="btn btn-primary" id="exploreBtn">✨ Выбрать аромат</button>
+    </div>
+    <div>
+        <img src="https://placehold.co/500x400/f7ede3/b87333?text=✨+Luxury" style="max-width:100%;border-radius:32px" alt="духи">
+    </div>
+</section>
+
+<!-- БЛОК: КАТАЛОГ ТОВАРОВ -->
+<section class="container">
+    <h2 style="font-size:2rem;margin:20px 0 0;border-left:6px solid #b87333;padding-left:20px">🍂 Бестселлеры</h2>
+    <div class="products-grid" id="productsGrid"></div>
+</section>
+
+<!-- БЛОК: МОДАЛКА РЕГИСТРАЦИИ -->
+<div id="authModal" class="modal-overlay">
+    <div class="modal-content">
+        <button id="closeAuthModal" style="float:right;background:none;border:none;font-size:1.8rem;cursor:pointer">&times;</button>
+        <h3>📞 Регистрация</h3>
+        <p>Оставьте контакт для связи по заказу</p>
+        <input type="text" id="regName" placeholder="Ваше имя" style="width:100%;padding:12px;margin:10px 0;border-radius:60px;border:1px solid #ddd">
+        <input type="tel" id="regPhone" placeholder="Номер телефона" style="width:100%;padding:12px;margin:10px 0;border-radius:60px;border:1px solid #ddd">
+        <button id="authSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:16px">Продолжить</button>
+    </div>
+</div>
+
+<!-- БЛОК: МОДАЛКА КОРЗИНЫ -->
+<div id="cartModal" class="modal-overlay">
+    <div class="modal-content">
+        <button id="closeCartModal" style="float:right;background:none;border:none;font-size:1.8rem;cursor:pointer">&times;</button>
+        <h3>🛍️ Корзина</h3>
+        <div id="cartItemsList" style="max-height:300px;overflow-y:auto;margin:20px 0"></div>
+        <div id="cartTotal" style="font-size:1.4rem;font-weight:700;text-align:right;margin:16px 0">Итого: 0 ₽</div>
+        <button id="checkoutBtn" class="btn btn-primary" style="width:100%">Оформить заказ 📞</button>
+    </div>
+</div>
+
+<!-- БЛОК: ПОДВАЛ -->
+<footer style="text-align:center;margin-top:60px;padding:28px;border-top:1px solid #efded1;color:#7f6b5c">
+    <div class="container">© 2025 AromaLux — регистрация для обратной связи</div>
+</footer>
+
+<div id="toast" class="toast"></div>
+
+<script>
+    // ==================== БЛОК: ДАННЫЕ ====================
+    const products = [
+        { id:1, name:"Oud Royal Noir", desc:"Древесный уд, шафран", price:11990, img:"https://placehold.co/280x200/f2e4d8/b87333?text=Oud" },
+        { id:2, name:"Fleur d'Orchidée", desc:"Цветочный мускус", price:8990, img:"https://placehold.co/280x200/f8ebe0/b87333?text=Fleur" },
+        { id:3, name:"Amber Saffron", desc:"Пряный янтарь", price:13990, img:"https://placehold.co/280x200/f1e1d2/b87333?text=Amber" },
+        { id:4, name:"Vanille Absolue", desc:"Мадагаскарская ваниль", price:9990, img:"https://placehold.co/280x200/f5e6d8/b87333?text=Vanille" }
+    ];
+    let cart = [];
+    let currentUser = null;
+    
+    // ==================== БЛОК: НАСТРОЙКА GOOGLE TABLES ====================
+    // ⚠️ ВАЖНО: Замените этот URL на ваш реальный URL веб-приложения из Apps Script
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzle_7s5iG0vC2lIicrWjd-2fUDsFfn4i_fKmdfKpqY2Fc9J-RbMJXNJAKehoy7ny0dSQ/exec';  // <- СЮДА ВСТАВЬТЕ ВАШУ ССЫЛКУ
+    
+    // Функция отправки данных в Google Таблицу
+    async function sendToGoogleSheets(name, phone, cartItems, totalAmount) {
+        // Формируем читаемый список товаров для таблицы
+        const itemsList = cartItems.map(item => `${item.name} x${item.qty} = ${(item.price * item.qty).toLocaleString()}₽`).join('; ');
+        
+        // Подготавливаем данные для отправки
+        const payload = {
+            name: name,
+            phone: phone,
+            items: itemsList || '(корзина пуста)',
+            total: totalAmount + ' ₽',
+            timestamp: new Date().toLocaleString('ru-RU')
+        };
+        
+        // Если URL не заполнен, просто логируем в консоль (для тестов без настройки Google)
+        if (GOOGLE_SCRIPT_URL === 'ВАШ_URL_ОТ_APPS_SCRIPT') {
+            console.warn('⚠️ Google Таблица не настроена. Данные регистрации:', payload);
+            console.warn('ℹ️ Чтобы настроить, выполните шаги из инструкции и замените GOOGLE_SCRIPT_URL');
+            return false;
+        }
+        
+        try {
+            // Отправляем POST запрос к веб-приложению Google
+            const response = await fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',  // режим no-cors для обхода CORS при работе с Google Scripts
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload)
+            });
+            console.log('✅ Данные отправлены в Google Таблицу:', payload);
+            return true;
+        } catch (error) {
+            console.error('❌ Ошибка отправки в Google Таблицу:', error);
+            return false;
+        }
+    }
+    
+    // ==================== БЛОК: ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ====================
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+    
+    function saveData() {
+        localStorage.setItem('cart', JSON.stringify(cart));
+        if(currentUser) localStorage.setItem('user', JSON.stringify(currentUser));
+        else localStorage.removeItem('user');
+        updateCartCount();
+    }
+    
+    function loadData() {
+        const savedCart = localStorage.getItem('cart');
+        if(savedCart) cart = JSON.parse(savedCart);
+        const savedUser = localStorage.getItem('user');
+        if(savedUser) currentUser = JSON.parse(savedUser);
+        updateCartCount();
+        renderUserWidget();
+    }
+    
+    // ==================== БЛОК: КОРЗИНА ====================
+    function updateCartCount() {
+        const total = cart.reduce((sum, i) => sum + i.qty, 0);
+        document.getElementById('cartCount').innerText = total;
+    }
+    
+    function addToCart(product) {
+        const existing = cart.find(i => i.id === product.id);
+        if(existing) existing.qty++;
+        else cart.push({...product, qty:1});
+        saveData();
+        showToast(`${product.name} + в корзине`);
+    }
+    
+    function removeFromCart(id) {
+        cart = cart.filter(i => i.id !== id);
+        saveData();
+        renderCartModal();
+        showToast('Товар удалён');
+    }
+    
+    function updateQty(id, delta) {
+        const item = cart.find(i => i.id === id);
+        if(item) {
+            item.qty += delta;
+            if(item.qty <= 0) removeFromCart(id);
+            else saveData();
+            renderCartModal();
+        }
+    }
+    
+    function renderCartModal() {
+        const container = document.getElementById('cartItemsList');
+        const totalSpan = document.getElementById('cartTotal');
+        if(cart.length === 0) {
+            container.innerHTML = '<div style="text-align:center;padding:20px">Корзина пуста</div>';
+            totalSpan.innerText = 'Итого: 0 ₽';
+            return;
+        }
+        let total = 0;
+        container.innerHTML = cart.map(item => {
+            total += item.price * item.qty;
+            return `
+                <div class="cart-item">
+                    <div><b>${item.name}</b><br>${item.price.toLocaleString()} ₽</div>
+                    <div style="display:flex;gap:12px;align-items:center">
+                        <button onclick="updateQty(${item.id}, -1)">−</button>
+                        <span>${item.qty}</span>
+                        <button onclick="updateQty(${item.id}, 1)">+</button>
+                        <button onclick="removeFromCart(${item.id})" style="background:none;border:none;font-size:1.2rem">🗑️</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        totalSpan.innerText = `Итого: ${total.toLocaleString()} ₽`;
+    }
+    
+    // ==================== БЛОК: РЕГИСТРАЦИЯ (с отправкой в Google) ====================
+    function renderUserWidget() {
+        const widget = document.getElementById('userWidget');
+        if(currentUser) {
+            widget.innerHTML = `<span>👤 ${currentUser.name}</span> <button id="logoutBtn" style="background:none;border:none;margin-left:8px">🚪</button>`;
+            document.getElementById('logoutBtn')?.addEventListener('click', () => {
+                currentUser = null;
+                saveData();
+                renderUserWidget();
+                showToast('Вы вышли');
+            });
+        } else {
+            widget.innerHTML = `<button id="showAuthBtn" style="background:none;border:none">🔐 Войти</button>`;
+            document.getElementById('showAuthBtn')?.addEventListener('click', () => {
+                document.getElementById('authModal').classList.add('open');
+            });
+        }
+    }
+    
+    async function registerUser() {
+        const name = document.getElementById('regName').value.trim();
+        const phone = document.getElementById('regPhone').value.trim();
+        
+        if(!name || !phone) { 
+            showToast('Заполните имя и телефон'); 
+            return false; 
+        }
+        
+        // Сохраняем пользователя локально
+        currentUser = { name, phone };
+        saveData();
+        
+        // Подсчитываем сумму корзины для отправки
+        const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+        
+        // 🔥 ОТПРАВЛЯЕМ ДАННЫЕ В GOOGLE ТАБЛИЦУ
+        const sendResult = await sendToGoogleSheets(name, phone, cart, totalAmount);
+        
+        if (sendResult !== false) {
+            showToast(`Спасибо, ${name}! Данные сохранены, менеджер свяжется с вами`);
+        } else {
+            // Если Google таблица не настроена, всё равно работаем локально
+            if (GOOGLE_SCRIPT_URL === 'ВАШ_URL_ОТ_APPS_SCRIPT') {
+                showToast(`Спасибо, ${name}! (Данные сохранены локально. Настройте Google Таблицу для получения заказов)`);
+            } else {
+                showToast(`Спасибо, ${name}! Данные сохранены, менеджер свяжется с вами`);
+            }
+        }
+        
+        renderUserWidget();
+        document.getElementById('authModal').classList.remove('open');
+        return true;
+    }
+    
+    // ==================== БЛОК: ОФОРМЛЕНИЕ ЗАКАЗА (с дополнительной отправкой) ====================
+    async function checkout() {
+        if(!currentUser) {
+            document.getElementById('authModal').classList.add('open');
+            showToast('Сначала укажите имя и телефон');
+            return;
+        }
+        if(cart.length === 0) { 
+            showToast('Корзина пуста'); 
+            return; 
+        }
+        
+        const total = cart.reduce((s,i) => s + i.price * i.qty, 0);
+        
+        // Отправляем финальную информацию о заказе в Google Таблицу (обновляем данные с корзиной)
+        // Это полезно, если пользователь регистрировался раньше, а заказ оформил позже
+        const sendResult = await sendToGoogleSheets(currentUser.name, currentUser.phone, cart, total);
+        
+        alert(`✅ Заказ принят, ${currentUser.name}!\nСумма: ${total.toLocaleString()} ₽\nМенеджер позвонит вам на ${currentUser.phone}`);
+        
+        // Очищаем корзину после заказа
+        cart = [];
+        saveData();
+        renderCartModal();
+        document.getElementById('cartModal').classList.remove('open');
+        showToast('Заказ оформлен! Ждите звонка');
+    }
+    
+    // ==================== БЛОК: ОТРИСОВКА ТОВАРОВ ====================
+    function renderProducts() {
+        const grid = document.getElementById('productsGrid');
+        grid.innerHTML = products.map(p => `
+            <div class="product-card">
+                <div class="product-img"><img src="${p.img}" alt="${p.name}"></div>
+                <div class="product-info">
+                    <h3>${p.name}</h3>
+                    <p style="color:#7f6b5c;margin:8px 0">${p.desc}</p>
+                    <div class="price">${p.price.toLocaleString()} ₽</div>
+                    <button class="btn btn-primary" style="width:100%" onclick="addToCart(${JSON.stringify(p).replace(/"/g, '&quot;')})">➕ В корзину</button>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    // ==================== БЛОК: ИНИЦИАЛИЗАЦИЯ И ЗАПУСК ====================
+    document.getElementById('exploreBtn')?.addEventListener('click', () => {
+        document.querySelector('.products-grid').scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('cartIcon')?.addEventListener('click', () => {
+        renderCartModal();
+        document.getElementById('cartModal').classList.add('open');
+    });
+    document.getElementById('closeCartModal')?.addEventListener('click', () => {
+        document.getElementById('cartModal').classList.remove('open');
+    });
+    document.getElementById('closeAuthModal')?.addEventListener('click', () => {
+        document.getElementById('authModal').classList.remove('open');
+    });
+    document.getElementById('authSubmitBtn')?.addEventListener('click', registerUser);
+    document.getElementById('checkoutBtn')?.addEventListener('click', checkout);
+    
+    // закрытие по клику на фон
+    document.querySelectorAll('.modal-overlay').forEach(modal => {
+        modal.addEventListener('click', (e) => { if(e.target === modal) modal.classList.remove('open'); });
+    });
+    
+    loadData();
+    renderProducts();
+    
+    // Выводим подсказку в консоль, если Google Таблица не настроена
+    if (GOOGLE_SCRIPT_URL === 'ВАШ_URL_ОТ_APPS_SCRIPT') {
+        console.log('%c📊 НАСТРОЙКА GOOGLE ТАБЛИЦЫ:', 'color: #b87333; font-size: 14px; font-weight: bold;');
+        console.log('1. Перейдите на sheets.new и создайте таблицу');
+        console.log('2. Откройте Расширения → Apps Script');
+        console.log('3. Вставьте код из инструкции ниже');
+        console.log('4. Разверните как веб-приложение и скопируйте URL');
+        console.log('5. Вставьте URL в переменную GOOGLE_SCRIPT_URL');
+        console.log('ℹ️ Пока таблица не настроена, данные сохраняются только локально');
+    }
+</script>
+
+<!-- БЛОК: ИНСТРУКЦИЯ ПО НАСТРОЙКЕ GOOGLE ТАБЛИЦЫ (только для разработчика, видно в консоли) -->
+</body>
+</html>
